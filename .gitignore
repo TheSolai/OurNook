@@ -33,3 +33,7 @@ release-staging/
 
 # OS
 Thumbs.db
+
+# capture scratch — an isolated HOME for the screenshot harness
+.shot-home/
+.shots-harness/

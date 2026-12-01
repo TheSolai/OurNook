@@ -62,7 +62,12 @@ export function MemoryPanel() {
       void mem.fetchAll(activeId);
       void mem.loadCategoryCounts(activeId);
     }
-  }, [activeId, mem]);
+    // The dependency is the stable action references, not the store object.
+    // Depending on `mem` itself meant every fetchAll() — which sets new
+    // store state, changing `mem`'s identity — re-ran this effect, which
+    // fetched again: an endless request loop. It matches what ChatPanel
+    // and ArtPanel already do.
+  }, [activeId, mem.fetchAll, mem.loadCategoryCounts]);
 
   if (!activeId) {
     return (
