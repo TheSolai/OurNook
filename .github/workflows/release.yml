@@ -148,20 +148,29 @@ jobs:
           name: OurNook-Windows-x64
           path: dist/OurNook-*.zip
 
-  attach-release:
-    name: Attach artifacts to GitHub Release
+  # The release carries the SOURCE only.
+  # The built .dmg / .zip are not attached to the public release — the app is
+  # sold on Gumroad, and a free download here would undercut it. The binaries
+  # are still built above and kept as workflow artifacts, so they can be
+  # downloaded from this run and uploaded to Gumroad.
+  attach-source:
+    name: Attach source archive to the GitHub Release
     if: startsWith(github.ref, 'refs/tags/v') && always()
     needs: [build-macos-arm64, build-macos-x64, build-windows]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-
+      - uses: actions/checkout@v4
+      - name: Create source archive
+        run: |
+          git archive --format=tar.gz --prefix="OurNook-${{ github.ref_name }}/" \
+            -o "OurNook-${{ github.ref_name }}-source.tar.gz" HEAD
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            artifacts/OurNook-macOS-arm64/OurNook-*.dmg
-            artifacts/OurNook-macOS-x64/OurNook-*.dmg
-            artifacts/OurNook-Windows-x64/OurNook-*.zip
+          files: OurNook-${{ github.ref_name }}-source.tar.gz
           fail_on_unmatched_files: false
+          body: |
+            **Source release.** The source for OurNook is in this archive, and it stays public.
+
+            The built app is on Gumroad: **[amrree.gumroad.com/l/ournook](https://amrree.gumroad.com/l/ournook)**
+
+            Build it yourself from this archive if you would rather — the scripts and the manual are all here.
