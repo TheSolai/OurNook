@@ -1,0 +1,10 @@
+{
+  "name": "ournook-shots-harness",
+  "private": true,
+  "version": "1.0.0",
+  "type": "commonjs",
+  "description": "Playwright screenshot harness for OurNook UI captures (not part of the app)",
+  "dependencies": {
+    "playwright-core": "file:./playwright-core"
+  }
+}
