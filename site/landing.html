@@ -5,6 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>OurNook — Your AI Companion, Running Locally on Your Mac or PC</title>
   <meta name="description" content="A private, beautiful AI companion that lives on your Mac or PC. Voice conversations, long-term memory, and full control — no cloud required.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://thesolai.github.io/OurNook/">
+
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://thesolai.github.io/OurNook/">
+  <meta property="og:title" content="OurNook — Your AI Companion, Running Locally on Your Mac or PC">
+  <meta property="og:description" content="A private, beautiful AI companion that lives on your Mac or PC. Voice conversations, long-term memory, and full control — no cloud required.">
+  <meta property="og:image" content="https://thesolai.github.io/OurNook/media/og-card.png">
+  <meta property="og:site_name" content="Sol AI">
+  <meta property="og:locale" content="en_GB">
+
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:site" content="@TheSolAI">
+  <meta name="twitter:title" content="OurNook — Your AI Companion, Running Locally on Your Mac or PC">
+  <meta name="twitter:description" content="A private, beautiful AI companion that lives on your Mac or PC. Voice conversations, long-term memory, and full control — no cloud required.">
+  <meta name="twitter:image" content="https://thesolai.github.io/OurNook/media/og-card.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "OurNook",
+    "url": "https://thesolai.github.io/OurNook/",
+    "description": "A local-first AI companion hub. Real personalities, real memory, real images — all on your machine, in your control. Powered by Ollama, no cloud, no subscription.",
+    "applicationCategory": "LifestyleApplication",
+    "operatingSystem": "macOS 13+, Windows 10+",
+    "softwareVersion": "0.5.2",
+    "offers": {
+      "@type": "Offer",
+      "price": "5",
+      "priceCurrency": "GBP",
+      "availability": "https://schema.org/InStock",
+      "url": "https://amrree.gumroad.com/l/ournook"
+    },
+    "downloadUrl": "https://amrree.gumroad.com/l/ournook",
+    "license": "https://github.com/TheSolai/OurNook/blob/main/LICENSE.md"
+  }
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <style>
@@ -681,6 +719,15 @@
       section { padding: 60px 20px; }
       .privacy { padding: 28px; }
     }
+  
+    /* ── The artwork gallery ── */
+    .gallery { padding: 80px 24px; }
+    .gallery-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; max-width: 1100px; margin: 0 auto; }
+    .gallery-item { border-radius: 16px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); }
+    .gallery-item img { width: 100%; display: block; aspect-ratio: 1 / 1; object-fit: cover; }
+    .gallery-item.wide img { aspect-ratio: 16 / 9; }
+    .gallery-item figcaption { padding: 14px 16px; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .gallery-item figcaption strong { color: var(--text); display: block; font-size: 14px; margin-bottom: 3px; }
   </style>
 </head>
 <body>
@@ -693,7 +740,7 @@
     <a href="#privacy">Privacy</a>
     <a href="#pricing">Pricing</a>
     <a href="#faq">FAQ</a>
-    <a href="https://monzo.me/annemarielee/5?d=OurNook%20v0.5.2" target="_blank" rel="noopener" class="nav-cta">Get OurNook</a>
+    <a href="https://amrree.gumroad.com/l/ournook" target="_blank" rel="noopener" class="nav-cta">Get OurNook — £5</a>
   </div>
 </nav>
 
@@ -706,10 +753,10 @@
   <h1>The AI companion that<br><span class="gradient">never leaves your desk</span></h1>
   <p>OurNook is a private, beautiful floating window on your Mac — voice conversations, real memory, and full control. Powered by Ollama. No cloud. No compromise.</p>
   <div class="hero-actions">
-    <a href="https://monzo.me/annemarielee/5?d=OurNook%20v0.5.2" target="_blank" rel="noopener" class="btn-primary">Pay £5 &amp; download</a>
+    <a href="https://amrree.gumroad.com/l/ournook" target="_blank" rel="noopener" class="btn-primary">Get it — £5</a>
     <a href="#features" class="btn-secondary">See how it works</a>
   </div>
-  <p class="hero-macos"><strong>macOS 13 Ventura</strong> or later &bull; Apple Silicon &amp; Intel &bull; From £5 via Monzo</p>
+  <p class="hero-macos"><strong>macOS 13 Ventura</strong> or later &bull; Apple Silicon &amp; Intel &bull; £5, and that is it</p>
 </div>
 
 <!-- ── App Preview ── -->
@@ -741,6 +788,46 @@
           <div class="send-btn">↑</div>
         </div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── The artwork ── -->
+<div class="gallery">
+  <div class="container" style="text-align:center;">
+    <div class="section-label">The artwork</div>
+    <h2 class="section-title">Drawn for OurNook.</h2>
+    <p class="section-sub" style="margin: 0 auto 40px;">Every companion starts as a picture. The character art, the scenes and the small objects are all made locally, by the same diffusion model that runs inside the app — SDXL-turbo, on your own machine, in about three seconds.</p>
+
+    <div class="gallery-grid">
+      <figure class="gallery-item wide" style="grid-column: 1 / -1; margin:0;">
+        <img src="media/hero-ai-companion.png" alt="A person sitting alone in a rain-lit cafe, with a glowing companion waiting in the window across from them" loading="lazy">
+        <figcaption><strong>The companion across the glass</strong>The whole idea of the app in one picture: it is right there, and it is not anywhere else.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-memory.png" alt="A pale gold book with a soft blue brain on its cover" loading="lazy">
+        <figcaption><strong>Memory</strong>Facts you add, kept where they can surface three weeks later without being asked for.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-soul.png" alt="A soft glowing form on a warm ground" loading="lazy">
+        <figcaption><strong>Soul</strong>A companion is more than a prompt. It has a voice, a backstory and a shape.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-imagery.png" alt="A photographic portrait generated on a local machine" loading="lazy">
+        <figcaption><strong>Imagery</strong>Real portraits and scenes. Not AI clipart — local diffusion, in seconds.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-local.png" alt="A quiet room lit only by a screen" loading="lazy">
+        <figcaption><strong>Local</strong>Pull the plug on the internet and it keeps working. That is the point.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-privacy.png" alt="A closed door with warm light behind it" loading="lazy">
+        <figcaption><strong>Privacy</strong>No account, no telemetry, no server farm holding a transcript of your life.</figcaption>
+      </figure>
+      <figure class="gallery-item" style="margin:0;">
+        <img src="media/feature-cozy.png" alt="A warm, comfortable corner with soft light" loading="lazy">
+        <figcaption><strong>Cozy</strong>A small floating window that sits beside your work instead of taking it over.</figcaption>
+      </figure>
     </div>
   </div>
 </div>
@@ -864,29 +951,30 @@
 <section id="pricing">
   <div class="container" style="text-align:center;">
     <div class="section-label">Pricing</div>
-    <h2 class="section-title" style="margin: 0 auto 12px;">Pay what you want</h2>
+    <h2 class="section-title" style="margin: 0 auto 12px;">£5, and that is it</h2>
     <p class="section-sub" style="margin: 0 auto 16px;">One payment. Own it forever. No subscriptions.</p>
-    <p class="section-sub" style="margin: 0 auto 60px; max-width: 640px; font-size: 14px; opacity: 0.8;">Pay directly via <strong>Monzo</strong> — no middlemen, no Stripe, no PayPal. The link opens your Monzo app with the amount and a note prefilled; confirm and you're done. The download link appears immediately after.</p>
+    <p class="section-sub" style="margin: 0 auto 60px; max-width: 640px; font-size: 14px; opacity: 0.8;">The download arrives the moment you pay — Gumroad sends it straight to your inbox and handles the tax for you. No account to make, no email signup, no middlemen.</p>
 
     <div class="pricing-grid" style="max-width:900px;">
-      <div class="price-card">
+      <div class="price-card featured">
+        <div class="badge">The app</div>
         <h3>OurNook</h3>
         <div class="price">£5</div>
-        <div class="desc">The full app. Voice, memory, all features. Pay once via Monzo, own it forever.</div>
+        <div class="desc">The full app. Voice, memory, all features. One payment, yours forever.</div>
         <ul>
-          <li>macOS + Windows desktop app</li>
+          <li>macOS desktop app, Apple Silicon &amp; Intel</li>
           <li>Companion memory &amp; persistent context</li>
           <li>All Ollama models — pick your own</li>
           <li>Voice (Whisper STT + Kokoro TTS)</li>
           <li>All future updates, free</li>
         </ul>
-        <a href="https://monzo.me/annemarielee/5?d=OurNook%20v0.5.2" target="_blank" rel="noopener" class="btn-primary">Pay £5 via Monzo →</a>
+        <a href="https://amrree.gumroad.com/l/ournook" target="_blank" rel="noopener" class="btn-primary">Get it — £5 →</a>
       </div>
-      <div class="price-card featured">
+      <div class="price-card">
         <div class="badge">Support the maker</div>
         <h3>OurNook + Support</h3>
         <div class="price">£10</div>
-        <div class="desc">Everything in OurNook, plus you directly fund ongoing development. Pay once via Monzo, own it forever.</div>
+        <div class="desc">Everything in OurNook, plus you directly fund ongoing development.</div>
         <ul>
           <li>Everything in OurNook</li>
           <li>You fund ongoing development</li>
@@ -894,7 +982,7 @@
           <li>Priority on bug reports &amp; features</li>
           <li>All future updates, free</li>
         </ul>
-        <a href="https://monzo.me/annemarielee/10?d=OurNook%20v0.5.2%20%2B%20Support" target="_blank" rel="noopener" class="btn-primary">Pay £10 via Monzo →</a>
+        <a href="https://amrree.gumroad.com/l/ournook-support" target="_blank" rel="noopener" class="btn-primary">Get it — £10 →</a>
       </div>
       <div class="price-card" style="border-color:#34d399; background:rgba(52,211,153,0.05);">
         <h3>Donate</h3>
@@ -921,16 +1009,16 @@
     <p class="section-sub" style="margin: 0 auto 32px;">Direct download links — no account, no email signup. Just pick your platform and run it.</p>
 
     <div class="download-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; max-width: 640px; margin: 0 auto;">
-      <a href="https://github.com/TheSolai/OurNook/releases/latest" class="dl-card">
+      <a href="https://amrree.gumroad.com/l/ournook" target="_blank" rel="noopener" class="dl-card">
         <div class="dl-os">macOS</div>
         <div class="dl-arch">Apple Silicon · Intel</div>
-        <div class="dl-cta">Download .dmg →</div>
+        <div class="dl-cta">Download .dmg — £5 →</div>
       </a>
-      <a href="https://github.com/TheSolai/OurNook/releases/latest" class="dl-card">
+      <div class="dl-card" style="opacity:0.5;cursor:default;">
         <div class="dl-os">Windows</div>
         <div class="dl-arch">Windows 10/11 · x64</div>
-        <div class="dl-cta">Download .zip →</div>
-      </a>
+        <div class="dl-cta">Build in progress</div>
+      </div>
     </div>
 
     <p style="margin-top: 24px; font-size: 13px; opacity: 0.7;">First launch will warn about an unsigned app. On Mac: right-click → Open. On Windows: More info → Run anyway. The v0.5.2 release includes the install guide.</p>
@@ -985,8 +1073,8 @@
 <div class="cta-section">
   <h2>Your companion is waiting.</h2>
   <p>Pay once via Monzo. Get the download link instantly. Zero subscriptions. All the privacy in the world.</p>
-  <a href="https://monzo.me/annemarielee/5?d=OurNook%20v0.5.2" target="_blank" rel="noopener" class="btn-primary" style="font-size:16px; padding:16px 40px;">Pay £5 via Monzo →</a>
-  <p style="margin-top: 24px; font-size: 14px; opacity: 0.7;">Or grab it for £10 to support development: <a href="https://monzo.me/annemarielee/10?d=OurNook%20v0.5.2%20%2B%20Support" target="_blank" rel="noopener" style="color: var(--accent);">£10 with support</a></p>
+  <a href="https://amrree.gumroad.com/l/ournook" target="_blank" rel="noopener" class="btn-primary" style="font-size:16px; padding:16px 40px;">Get it — £5 →</a>
+  <p style="margin-top: 24px; font-size: 14px; opacity: 0.7;">Or grab it for £10 to support development: <a href="https://amrree.gumroad.com/l/ournook-support" target="_blank" rel="noopener" style="color: var(--accent);">£10 with support</a></p>
 </div>
 
 <!-- ── Footer ── -->
