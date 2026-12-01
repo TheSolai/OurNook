@@ -10,23 +10,31 @@ create together.
 
 ---
 
-## Download
+## Get it
 
-**macOS** (Apple Silicon — M1/M2/M3/M4):
-- Download `OurNook-*-macOS-arm64.dmg`
-- Open the .dmg, drag `OurNook.app` to `/Applications`
+**£20** — the built app, in one download:
+
+**[amrree.gumroad.com/l/ournook](https://amrree.gumroad.com/l/ournook)**
+
+[Store page](https://thesolai.github.io/store/ournook/) · [See it running](https://thesolai.github.io/OurNook/)
+
+There is a **£30 supporter edition** too — same app, your name in the credits,
+and the money goes straight back into development:
+[amrree.gumroad.com/l/ournook-supporter](https://amrree.gumroad.com/l/ournook-supporter)
+
+**The source is public and it stays there.** You can read it, run it, customise
+your own companions and move them between your own machines. The built app is
+not published in this repository's releases — buy the build above, or
+[build it yourself](BUILD.md).
+
+**macOS** (Apple Silicon — M1/M2/M3/M4) — what the download contains today:
+- Buy the download, open the .dmg, drag `OurNook.app` to `/Applications`
 - First launch: right-click → Open (to bypass Gatekeeper unsigned-app warning)
 - See [INSTALL.md](INSTALL.md) for detailed steps
 
-**macOS** (Intel — older Macs):
-- Download `OurNook-*-macOS-x64.dmg`
-- Same steps as above
-
-**Windows** (10/11/Server 2019+):
-- Download `OurNook-*-Windows-x64.zip`
-- Extract to a folder
-- Run `OurNook.exe`
-- First launch: click "More info" → "Run anyway" (to bypass SmartScreen)
+**Intel macOS** and **Windows** builds are not in the download yet — they are
+being packaged. The source for both is here, and [BUILD.md](BUILD.md) has the
+recipes if you would rather build your own today.
 
 ---
 

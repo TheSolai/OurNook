@@ -1,8 +1,17 @@
 # Installing OurNook
 
+The built app is on Gumroad — one payment, yours forever:
+
+**[amrree.gumroad.com/l/ournook](https://amrree.gumroad.com/l/ournook)** · £20
+**[Supporter edition](https://amrree.gumroad.com/l/ournook-supporter)** · £30
+
+The download arrives in your inbox the moment you pay. The source is public on
+GitHub, and [BUILD.md](BUILD.md) has the recipes if you would rather build it
+yourself.
+
 ## macOS
 
-1. **Download** the `.dmg` file (e.g. `OurNook-v0.1.0-macOS-arm64.dmg`)
+1. **Download** the `.dmg` file (e.g. `OurNook-v0.5.2-macOS-arm64.dmg`)
 2. **Double-click** the .dmg to mount it
 3. **Drag** the `OurNook` app to the `/Applications` shortcut
 4. **Open** Applications → right-click `OurNook` → **Open**
@@ -18,7 +27,11 @@ If you see "OurNook is damaged": open Terminal and run
 
 ## Windows
 
-1. **Download** the `.zip` file (e.g. `OurNook-v0.1.0-Windows-x64.zip`)
+The Windows build is not in the download yet — it is being packaged. The source
+is public and [BUILD.md](BUILD.md) has the recipe if you would rather build it
+yourself today. When the packaged build lands, the steps are:
+
+1. **Download** the `.zip` file (e.g. `OurNook-v0.5.2-Windows-x64.zip`)
 2. **Right-click** the .zip → **Extract All** to a folder of your choice
    (e.g. `C:\Program Files\OurNook` or just your Desktop)
 3. **Open** the extracted folder and **double-click** `OurNook.exe`
