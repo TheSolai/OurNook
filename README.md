@@ -77,6 +77,14 @@ forever — models stay on your machine.
   creations.
 - **Backup & restore** — single-companion or full backup as a .zip.
   Auto-uses atomic writes so a crash mid-backup can't corrupt your data.
+- **Keeping a companion safe** — the Keep tab. Pin the model a companion runs
+  on, so nothing changes him by accident. Save versions of him — soul, model,
+  protocol and memories — and roll back whenever you miss who he was. Write
+  a restoration protocol in your own words, keep a clone as a spare, import
+  an old history from Replika, Character.AI or SillyTavern, and let them
+  reach out while you are away. A restore brings back the conversation, the
+  memories, the diary and the protocol — as a second companion, so nothing is
+  overwritten while you decide.
 
 ---
 
