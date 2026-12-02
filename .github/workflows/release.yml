@@ -148,7 +148,13 @@ jobs:
 
       - name: Package zip
         shell: bash
-        run: 7z a -tzip -mx=9 dist/OurNook-${{ github.ref_name }}-Windows-x64.zip dist/OurNook
+        # Pack from inside dist so the app folder is the root of the
+        # archive. Zipping "dist/OurNook" from the repository root leaves the
+        # buyer with a folder called "dist" to dig through before they find
+        # the program they paid for.
+        run: |
+          cd dist
+          7z a -tzip -mx=9 "OurNook-${{ github.ref_name }}-Windows-x64.zip" OurNook
 
       - uses: actions/upload-artifact@v4
         with:
