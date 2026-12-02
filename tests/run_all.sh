@@ -1,9 +1,13 @@
 #!/bin/bash
 # Run all OurNook tests. Assumes the FastAPI server is already running on port 18765.
-#   cd /Users/amre/.minimax/agents/mavis/workspace/nook && bash tests/run_all.sh
+#   cd <the OurNook checkout> && bash tests/run_all.sh
+#
+# Set OURNOOK_VENV to point at a different interpreter — the default assumes
+# the venv sits in the real home directory, which breaks when the suite is
+# run with an isolated HOME.
 set -e
 cd "$(dirname "$0")/.."
-VENV=~/.nook-venv/bin/python3
+VENV="${OURNOOK_VENV:-$HOME/.nook-venv/bin/python3}"
 
 echo "════════════════════════════════════════════════════════════"
 echo "  OurNook test suite — io_flows + quality"

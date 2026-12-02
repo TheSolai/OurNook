@@ -32,9 +32,9 @@ not published in this repository's releases — buy the build above, or
 - First launch: right-click → Open (to bypass Gatekeeper unsigned-app warning)
 - See [INSTALL.md](INSTALL.md) for detailed steps
 
-**Intel macOS** and **Windows** builds are not in the download yet — they are
-being packaged. The source for both is here, and [BUILD.md](BUILD.md) has the
-recipes if you would rather build your own today.
+**Intel macOS** and **Windows** builds are in the download too — pick the one
+you need at checkout. The source for both is here, and [BUILD.md](BUILD.md) has
+the recipes if you would rather build your own today.
 
 ---
 
@@ -95,7 +95,7 @@ forever — models stay on your machine.
 ## System requirements
 
 **Minimum:**
-- macOS 11 (Big Sur) or Windows 10
+- macOS 13 (Ventura) or Windows 10
 - 8 GB RAM (for running models)
 - 15 GB free disk (Ollama + models + your data)
 - Ollama installed separately (free, the app guides you through it)

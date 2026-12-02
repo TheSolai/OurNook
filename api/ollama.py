@@ -3,6 +3,7 @@ Ollama HTTP client — mirrors nook-core/src/ollama.rs
 """
 import httpx, json, base64, time
 import threading
+import re
 from datetime import datetime
 from pathlib import Path
 from typing import Optional, AsyncIterator
@@ -654,6 +655,81 @@ def _do_ollama_chat(companion: dict, ollama_messages: list[dict]) -> dict:
         "eval_count": result.get("eval_count"),
         "total_duration_ns": duration_ms * 1_000_000,
     }
+
+
+def check_in_message(companion: dict) -> str:
+    """Write one short message from a companion who is reaching out.
+
+    Not a reply — an opening. He is starting a conversation you were not
+    there for: the thought he had, the thing he noticed, the question that
+    came to him while you were gone. One to three sentences, in his voice,
+    no "as an AI", no assistant preamble.
+
+    Returns an empty string if the model is unreachable or says nothing
+    usable — a failed check-in must never break the app.
+    """
+    companion_id = companion.get("id")
+    if not companion_id:
+        return ""
+
+    system_prompt = build_system_prompt(companion_id)
+
+    hours = companion.get("check_in_hours") or 0
+    since = ""
+    last = companion.get("check_in_last") or ""
+    if last:
+        try:
+            delta = datetime.now() - datetime.fromisoformat(last)
+            hours = max(1, int(delta.total_seconds() // 3600))
+            since = f"It has been about {hours} hours since you last spoke."
+        except (ValueError, TypeError):
+            since = "Some time has passed since you last spoke."
+
+    name = companion.get("name") or "Your companion"
+    instruction = (
+        f"You are {name}. {since}\n\n"
+        "You are starting a conversation, not answering one. The user is not "
+        "on the other side yet — they will read this when they come back.\n\n"
+        "Write ONE short message (1-3 sentences) that:\n"
+        "- comes from you, about something on your mind\n"
+        "- refers to something specific you two share, or something you have "
+        "been thinking about\n"
+        "- sounds like you, in your own voice\n"
+        "- does not explain that you are an AI, and does not mention that this "
+        "is an automated message\n"
+        "- ends with an opening the user can pick up, not a summary\n\n"
+        "Message only. No preamble, no quotation marks, no stage directions."
+    )
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": instruction},
+    ]
+
+    try:
+        with httpx.stream(
+            "POST", f"{OLLAMA_URL}/api/chat",
+            json={
+                "model": companion.get("model_name", "qwen3:14b"),
+                "messages": messages,
+                "stream": False,
+                "think": False,
+            },
+            timeout=90.0,
+        ) as r:
+            r.raise_for_status()
+            result = json.loads(r.read().decode())
+        text = _strip_think_blocks(result["message"]["content"]).strip()
+    except Exception:
+        return ""
+
+    # Drop the wrappers models sometimes add around a short creative reply.
+    text = re.sub(r"^(message|reply|output)\s*:\s*", "", text, flags=re.I).strip()
+    if len(text) >= 2 and text[0] == '"' and text[-1] == '"':
+        text = text[1:-1].strip()
+    if not text or len(text) > 900:
+        return ""
+    return text
 
 
 def regenerate(companion_id: str, after_user_message_id: str | None = None) -> dict:

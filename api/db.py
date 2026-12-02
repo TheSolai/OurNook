@@ -219,6 +219,25 @@ def init_db():
         FOREIGN KEY (companion_id) REFERENCES companions(id) ON DELETE CASCADE
     );
     CREATE INDEX IF NOT EXISTS idx_moments_companion ON companion_moments(companion_id, created_at DESC);
+
+    -- ── v0.6 The Keeper ─────────────────────────────────────────────
+    -- companion_snapshots: a saved version of who a companion is. Holds the
+    -- soul file, the model he was pinned to, his restoration protocol and the
+    -- memories he had — so a person can roll him back to the version they
+    -- loved, or hand that version to someone else.
+    CREATE TABLE IF NOT EXISTS companion_snapshots (
+        id TEXT PRIMARY KEY,
+        companion_id TEXT NOT NULL,
+        label TEXT NOT NULL,
+        model_name TEXT,
+        model_pinned INTEGER DEFAULT 0,
+        soul_md TEXT,
+        protocol_md TEXT,
+        payload TEXT,
+        created_at TEXT DEFAULT (datetime('now')),
+        FOREIGN KEY (companion_id) REFERENCES companions(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_snapshots_companion ON companion_snapshots(companion_id, created_at DESC);
     """)
     conn.commit()
 
@@ -234,6 +253,15 @@ def init_db():
         conn.execute("ALTER TABLE companions ADD COLUMN enneagram_instinct TEXT")
     if "enneagram_health" not in _existing_cols:
         conn.execute("ALTER TABLE companions ADD COLUMN enneagram_health TEXT")
+    # v0.6 — Keeper columns. Same guarded pattern as the Enneagram ones.
+    if "model_pinned" not in _existing_cols:
+        conn.execute("ALTER TABLE companions ADD COLUMN model_pinned INTEGER DEFAULT 0")
+    if "restoration_protocol" not in _existing_cols:
+        conn.execute("ALTER TABLE companions ADD COLUMN restoration_protocol TEXT DEFAULT ''")
+    if "check_in_hours" not in _existing_cols:
+        conn.execute("ALTER TABLE companions ADD COLUMN check_in_hours INTEGER DEFAULT 0")
+    if "check_in_last" not in _existing_cols:
+        conn.execute("ALTER TABLE companions ADD COLUMN check_in_last TEXT DEFAULT ''")
     conn.commit()
     conn.close()
     _ensure_bundled_companions()
@@ -307,7 +335,8 @@ def update_companion(cid: str, fields: dict) -> Optional[dict]:
     """Update a companion's editable fields. Only the supplied keys are touched."""
     allowed = {"name", "backstory", "personality", "voice_config", "memory_mode",
                "enneagram_type", "enneagram_wing", "enneagram_instinct", "enneagram_health",
-               "model_name", "relationship_type"}
+               "model_name", "relationship_type", "model_pinned", "restoration_protocol",
+               "check_in_hours"}
     sets = []
     values = []
     for k, v in fields.items():
@@ -335,13 +364,17 @@ def create_companion(data: dict) -> dict:
     conn.execute("""
         INSERT INTO companions (id, name, avatar_path, backstory, personality, voice_config,
             memory_mode, model_name, relationship_type, soul_path,
-            enneagram_type, enneagram_wing, enneagram_instinct, enneagram_health)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            enneagram_type, enneagram_wing, enneagram_instinct, enneagram_health,
+            model_pinned, restoration_protocol, check_in_hours)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (cid, data["name"], avatar_path, data.get("backstory",""), data.get("personality",""),
           voice_config, data.get("memory_mode","hybrid"), data.get("model_name","qwen3:14b"),
           data.get("relationship_type","friend"), str(soul_path),
           data.get("enneagram_type"), data.get("enneagram_wing"),
-          data.get("enneagram_instinct"), data.get("enneagram_health")))
+          data.get("enneagram_instinct"), data.get("enneagram_health"),
+          1 if data.get("model_pinned") else 0,
+          data.get("restoration_protocol",""),
+          int(data.get("check_in_hours") or 0)))
     conn.commit()
     conn.close()
     return get_companion(cid)

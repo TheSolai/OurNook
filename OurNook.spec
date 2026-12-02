@@ -189,10 +189,10 @@ if IS_MACOS:
         info_plist={
             "CFBundleName": "OurNook",
             "CFBundleDisplayName": "OurNook",
-            "CFBundleShortVersionString": "0.5.2",
-            "CFBundleVersion": "0.5.2",
+            "CFBundleShortVersionString": "0.6.0",
+            "CFBundleVersion": "0.6.0",
             "NSHumanReadableCopyright": "Copyright © 2026 The Sol AI",
-            "LSMinimumSystemVersion": "11.0",
+            "LSMinimumSystemVersion": "13.0",
             "NSHighResolutionCapable": True,
             "NSRequiresAquaSystemAppearance": False,  # allow dark mode
             "CFBundleDocumentTypes": [],

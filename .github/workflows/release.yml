@@ -6,11 +6,17 @@ on:
       - 'v*'
   workflow_dispatch:  # manual trigger
 
+# The GitHub Release is created with the default GITHUB_TOKEN. Without an
+# explicit `contents: write` the token is read-only and the release step
+# dies with "Resource not accessible by integration".
+permissions:
+  contents: write
+
 jobs:
   # macOS Apple Silicon (M1/M2/M3/M4) — pyinstaller OurNook.spec, hdiutil DMG
   build-macos-arm64:
     name: Build (macOS arm64)
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
@@ -56,9 +62,10 @@ jobs:
           path: dist/OurNook-*.dmg
 
   # macOS Intel — pyinstaller OurNook.spec, hdiutil DMG
+  # NOTE: macos-13 is retired; the job used to sit unqueued for 24 hours.
   build-macos-x64:
     name: Build (macOS x64)
-    runs-on: macos-13
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 

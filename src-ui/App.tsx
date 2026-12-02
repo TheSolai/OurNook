@@ -25,6 +25,7 @@ import { BackupPanel } from "./BackupPanel";
 import { EditCompanionPanel } from "./EditCompanionPanel";
 import { InnerLifePanel } from "./InnerLifePanel";
 import { DiaryPanel } from "./DiaryPanel";
+import { KeeperPanel } from "./KeeperPanel";
 
 function StatusBar() {
   const { ollama, appInfo } = useStatusStore();
@@ -79,6 +80,7 @@ function Tabs() {
     { id: "diary", label: t("nav.diary") || "Diary" },
     { id: "inner", label: t("nav.inner") || "Inner life" },
     { id: "art", label: t("nav.art") },
+    { id: "keep", label: "Keep" },
     { id: "models", label: t("nav.models") },
     { id: "cards", label: t("nav.cards") },
     { id: "settings", label: t("nav.settings") },
@@ -214,6 +216,7 @@ export default function App() {
         {activeTab === "diary" && <DiaryPanel />}
         {activeTab === "inner" && <InnerLifePanel />}
         {activeTab === "art" && <ArtPanel />}
+        {activeTab === "keep" && <KeeperPanel />}
         {activeTab === "models" && <ModelsPanel />}
         {activeTab === "cards" && <CardIOPanel />}
         {activeTab === "settings" && <SettingsPanel />}

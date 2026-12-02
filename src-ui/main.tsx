@@ -1,8 +1,15 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import { useUIStore, useCompanionStore } from "./stores";
 import "./i18n";
 import "./styles.css";
+
+// The native menu bar (File / Edit / View / Window / Help) is built in Python
+// and drives the UI by evaluating JS inside the window. It needs these stores
+// on `window` to switch tabs, open the wizard, and open the editor.
+(window as any).useUIStore = useUIStore;
+(window as any).useCompanionStore = useCompanionStore;
 
 // Debug: confirm this file is loading
 console.log("[OurNook] main.tsx loaded - React starting");

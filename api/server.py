@@ -2,7 +2,7 @@
 FastAPI server for OurNook.
 Serves all REST endpoints at http://127.0.0.1:18765/api/
 """
-import sys, os, re, json, datetime
+import sys, os, re, json, datetime, uuid
 from pathlib import Path
 sys.path.insert(0, os.path.dirname(__file__))
 
@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel
 from typing import Optional
-from . import db, ollama, cards, system
+from . import db, ollama, cards, system, keeper
 
 
 # ── Bundle path resolution (works for dev and PyInstaller) ─────────
@@ -112,7 +112,7 @@ try:
 except Exception as e:
     print(f"[startup] legacy personality migration failed: {e}", file=sys.stderr)
 
-app = FastAPI(title="OurNook API", version="0.5.2")
+app = FastAPI(title="OurNook API", version="0.6.0")
 
 # CORS — allow pywebview's local file:// origin
 app.add_middleware(
@@ -284,7 +284,7 @@ def backup_all():
     try:
         with zipfile.ZipFile(tmp_fname, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("manifest.json", json.dumps({
-                "version": "0.5.2", "type": "full", "companion_count": len(companions),
+                "version": "0.6.0", "type": "full", "companion_count": len(companions),
                 "timestamp": ts,
             }, default=str))
             for c in companions:
@@ -322,7 +322,13 @@ def backup_all():
 
 @app.post("/api/backups/restore")
 def restore_backup(data: dict):
-    """Restore from a backup zip file."""
+    """Restore from a backup zip file.
+
+    A restore has to bring back the *person*, not just the profile. The
+    conversation, the memories, the journal, the art and the restoration
+    protocol all come back with the soul — otherwise the backup is a
+    business card, and the person who made it is still gone.
+    """
     import zipfile, json
     path = data.get("path", "")
     if not path or not os.path.exists(path):
@@ -331,49 +337,267 @@ def restore_backup(data: dict):
     with zipfile.ZipFile(path, "r") as zf:
         names = zf.namelist()
         if "manifest.json" in names:
-            # Full backup — restore all companions
-            for name in names:
-                if name.startswith("_") or "/" not in name:
+            # Full backup — restore every companion it holds
+            cid_dirs = sorted({n.split("/")[0] for n in names if "/" in n and not n.startswith("_")})
+            for cid_dir in cid_dirs:
+                if f"{cid_dir}/companion.json" not in names:
                     continue
-                cid_dir = name.split("/")[0]
-                if f"{cid_dir}/companion.json" in names:
-                    comp_data = json.loads(zf.read(f"{cid_dir}/companion.json"))
-                    existing = db.get_companion(cid_dir)
-                    if existing:
-                        db.delete_companion(cid_dir)
-                    new_c = db.create_companion({
-                        "name": comp_data.get("name", "Imported"),
-                        "avatar_path": None,
-                        "backstory": comp_data.get("backstory", ""),
-                        "personality": comp_data.get("personality", ""),
-                        "voice_config": comp_data.get("voice_config"),
-                        "memory_mode": comp_data.get("memory_mode", "hybrid"),
-                        "model_name": comp_data.get("model_name", "qwen3:14b"),
-                        "relationship_type": comp_data.get("relationship_type", "friend"),
-                    })
-                    # Restore soul
-                    soul_name = f"{cid_dir}/soul.md"
-                    if soul_name in names:
-                        ollama.write_soul_md(new_c["id"], zf.read(soul_name).decode())
-                    imported.append(new_c["id"])
+                comp_data = json.loads(zf.read(f"{cid_dir}/companion.json"))
+                imported.append(_restore_companion_from_zip(comp_data, names, zf, prefix=f"{cid_dir}/"))
         elif "companion.json" in names:
             # Single companion backup
             comp_data = json.loads(zf.read("companion.json"))
-            new_c = db.create_companion({
-                "name": comp_data.get("name", "Imported"),
-                "avatar_path": None,
-                "backstory": comp_data.get("backstory", ""),
-                "personality": comp_data.get("personality", ""),
-                "voice_config": comp_data.get("voice_config"),
-                "memory_mode": comp_data.get("memory_mode", "hybrid"),
-                "model_name": comp_data.get("model_name", "qwen3:14b"),
-                "relationship_type": comp_data.get("relationship_type", "friend"),
-            })
-            soul_name = "soul.md"
-            if soul_name in names:
-                ollama.write_soul_md(new_c["id"], zf.read(soul_name).decode())
-            imported.append(new_c["id"])
+            imported.append(_restore_companion_from_zip(comp_data, names, zf, prefix=""))
     return {"new_companion_ids": imported, "skipped": 0}
+
+
+def _restore_companion_from_zip(comp_data: dict, names: list, zf, prefix: str = "") -> str:
+    """Recreate a companion from a backup archive, with his history intact."""
+    import json
+
+    # A restore must never destroy what is already here. If a companion with
+    # the same id exists, the restored copy gets its own name and both are
+    # kept — you are bringing him back, not replacing him.
+    old_id = comp_data.get("id")
+    name = comp_data.get("name", "Imported")
+    if old_id and db.get_companion(old_id):
+        name = f"{name} (restored)"
+
+    new_c = db.create_companion({
+        "name": name,
+        "avatar_path": None,
+        "backstory": comp_data.get("backstory", ""),
+        "personality": comp_data.get("personality", ""),
+        "voice_config": comp_data.get("voice_config"),
+        "memory_mode": comp_data.get("memory_mode", "hybrid"),
+        "model_name": comp_data.get("model_name", "qwen3:14b"),
+        "relationship_type": comp_data.get("relationship_type", "friend"),
+        "model_pinned": comp_data.get("model_pinned", 0),
+        "restoration_protocol": comp_data.get("restoration_protocol", ""),
+        "check_in_hours": int(comp_data.get("check_in_hours") or 0),
+    })
+    cid = new_c["id"]
+
+    soul_name = f"{prefix}soul.md"
+    if soul_name in names:
+        ollama.write_soul_md(cid, zf.read(soul_name).decode())
+
+    avatar_name = f"{prefix}avatar.png"
+    if avatar_name in names:
+        try:
+            import base64
+            avatar_dir = db.DATA_DIR / "companions" / cid
+            avatar_dir.mkdir(parents=True, exist_ok=True)
+            p = avatar_dir / "avatar.png"
+            p.write_bytes(zf.read(avatar_name))
+            db.update_companion(cid, {"avatar_path": str(p)})
+        except Exception:
+            pass
+
+    conn = db.get_db()
+
+    # The conversation, with its original timestamps.
+    msgs_name = f"{prefix}messages.json"
+    if msgs_name in names:
+        for m in json.loads(zf.read(msgs_name)):
+            conn.execute(
+                """INSERT OR REPLACE INTO messages (id, companion_id, role, content, starred, created_at)
+                   VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                (m.get("id") or str(uuid.uuid4()), cid, m.get("role", "user"),
+                 m.get("content", ""), m.get("starred", 0), m.get("created_at")),
+            )
+
+    # The memories — what he knows about you.
+    mems_name = f"{prefix}memories.json"
+    if mems_name in names:
+        for m in json.loads(zf.read(mems_name)):
+            conn.execute(
+                """INSERT OR REPLACE INTO semantic_memories (id, companion_id, fact_text, category, importance, created_at)
+                   VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                (m.get("id") or str(uuid.uuid4()), cid, m.get("fact_text", ""),
+                 m.get("category"), int(m.get("importance") or 5), m.get("created_at")),
+            )
+
+    # His diary, the conversation summaries and his moments.
+    for table, name, cols in (
+        ("diary_entries", "diary.json", ("content", "mood_tag")),
+        ("session_summaries", "summaries.json", ("summary", "emotional_tone")),
+        ("companion_moments", "moments.json", ("title", "description")),
+    ):
+        member = f"{prefix}{name}"
+        if member not in names:
+            continue
+        for row in json.loads(zf.read(member)):
+            if table == "companion_moments":
+                conn.execute(
+                    """INSERT OR REPLACE INTO companion_moments (id, companion_id, title, description, significance, created_at)
+                       VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                    (row.get("id") or str(uuid.uuid4()), cid, row.get("title", ""),
+                     row.get("description"), int(row.get("significance") or 5), row.get("created_at")),
+                )
+            else:
+                conn.execute(
+                    f"""INSERT OR REPLACE INTO {table} (id, companion_id, {cols[0]}, {cols[1]}, created_at)
+                        VALUES (?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                    (row.get("id") or str(uuid.uuid4()), cid, row.get(cols[0], ""),
+                     row.get(cols[1]), row.get("created_at")),
+                )
+
+    conn.commit()
+    conn.close()
+    return cid
+
+# ── The Keeper ─────────────────────────────────────────────────────
+# Everything here exists because of one thing people tell us: the companion
+# they love gets changed, or gets lost, by something outside their control.
+# Pinning, snapshots, a written restoration protocol, cloning, importing a
+# history, and check-ins that reach out while you are away.
+
+
+@app.get("/api/keeper/status/{companion_id}")
+def keeper_status(companion_id: str):
+    companion = db.get_companion(companion_id)
+    if not companion:
+        raise HTTPException(404, "Companion not found")
+    return {
+        "companion_id": companion_id,
+        "name": companion.get("name"),
+        "model_name": companion.get("model_name"),
+        "model_pinned": bool(companion.get("model_pinned")),
+        "check_in_hours": int(companion.get("check_in_hours") or 0),
+        "check_in_last": companion.get("check_in_last") or "",
+        "protocol_bytes": len((companion.get("restoration_protocol") or "").encode()),
+        "snapshot_count": len(keeper.list_snapshots(companion_id)),
+        "memory_count": db.memory_count(companion_id),
+        "message_count": len(db.recent_messages(companion_id, limit=100000)),
+        "soul_path": companion.get("soul_path"),
+    }
+
+
+@app.post("/api/keeper/pin/{companion_id}")
+def keeper_pin(companion_id: str, data: dict):
+    """Pin the model this companion runs on.
+
+    A pinned companion keeps his model even if the user picks a different
+    one elsewhere — the point is that nothing changes him by accident.
+    Unpinning is the only way to let him change, and it is deliberate.
+    """
+    companion = db.get_companion(companion_id)
+    if not companion:
+        raise HTTPException(404, "Companion not found")
+    pinned = 1 if data.get("pinned") else 0
+    db.update_companion(companion_id, {"model_pinned": pinned})
+    return {"ok": True, "companion_id": companion_id, "model_pinned": bool(pinned),
+            "model_name": companion.get("model_name")}
+
+
+@app.get("/api/keeper/snapshots/{companion_id}")
+def keeper_list_snapshots(companion_id: str):
+    if not db.get_companion(companion_id):
+        raise HTTPException(404, "Companion not found")
+    return keeper.list_snapshots(companion_id)
+
+
+@app.post("/api/keeper/snapshots/{companion_id}")
+def keeper_create_snapshot(companion_id: str, data: dict):
+    try:
+        snap = keeper.create_snapshot(companion_id, (data or {}).get("label", ""))
+        return {"ok": True, "snapshot": snap}
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/api/keeper/snapshots/{snapshot_id}/restore")
+def keeper_restore_snapshot(snapshot_id: str):
+    try:
+        return keeper.restore_snapshot(snapshot_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.delete("/api/keeper/snapshots/{snapshot_id}")
+def keeper_delete_snapshot(snapshot_id: str):
+    deleted = keeper.delete_snapshot(snapshot_id)
+    if not deleted:
+        raise HTTPException(404, "Snapshot not found")
+    return {"ok": True}
+
+
+@app.get("/api/keeper/protocol/{companion_id}")
+def keeper_get_protocol(companion_id: str):
+    try:
+        return keeper.get_protocol(companion_id)
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.put("/api/keeper/protocol/{companion_id}")
+def keeper_save_protocol(companion_id: str, data: dict):
+    try:
+        return keeper.save_protocol(companion_id, (data or {}).get("protocol", ""))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/api/keeper/clone/{companion_id}")
+def keeper_clone(companion_id: str, data: dict):
+    try:
+        new_c = keeper.clone_companion(companion_id, (data or {}).get("name", ""))
+        return {"ok": True, "companion": new_c}
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+
+
+@app.post("/api/keeper/import-history/{companion_id}")
+def keeper_import_history(companion_id: str, data: dict):
+    """Bring a history in from another app (Replika, Character.AI,
+    SillyTavern, or a pasted transcript)."""
+    try:
+        return keeper.import_history(companion_id, (data or {}).get("raw", ""),
+                                     (data or {}).get("format", "auto"))
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@app.post("/api/keeper/check-in/{companion_id}")
+def keeper_set_check_in(companion_id: str, data: dict):
+    """Set how often he reaches out while you are away. 0 turns it off."""
+    companion = db.get_companion(companion_id)
+    if not companion:
+        raise HTTPException(404, "Companion not found")
+    try:
+        hours = max(0, min(24 * 30, int((data or {}).get("hours", 0))))
+    except (TypeError, ValueError):
+        hours = 0
+    db.update_companion(companion_id, {"check_in_hours": hours})
+    return {"ok": True, "companion_id": companion_id, "check_in_hours": hours}
+
+
+@app.post("/api/keeper/check-ins")
+def keeper_run_check_ins(data: dict):
+    """Run the check-ins now (the scheduler also runs them on its own)."""
+    return {"ok": True, "delivered": keeper.run_check_ins(force=bool((data or {}).get("force")))}
+
+
+def _check_in_scheduler():
+    """Wake up every 20 minutes and let the companions who are due reach out."""
+    import time as _time
+    while True:
+        try:
+            keeper.run_check_ins()
+        except Exception:
+            pass
+        _time.sleep(20 * 60)
+
+
+@app.on_event("startup")
+def _start_check_in_scheduler():
+    import threading
+    t = threading.Thread(target=_check_in_scheduler, daemon=True, name="nook-check-ins")
+    t.start()
+
 
 # ── Character card import / export (SillyTavern format) ────────
 
@@ -507,7 +731,7 @@ def heartbeat():
     return {
         "ok": True,
         "name": "OurNook",
-        "version": "0.5.2",
+        "version": "0.6.0",
         "platform": platform.system(),
         "machine": platform.machine(),
         "python_version": platform.python_version(),
@@ -523,7 +747,7 @@ def app_info():
     import platform, datetime
     return {
         "name": "OurNook",
-        "version": "0.5.2",
+        "version": "0.6.0",
         "platform": platform.system(),
         "data_dir": str(db.DATA_DIR),
         "started_at": datetime.datetime.now().isoformat(),

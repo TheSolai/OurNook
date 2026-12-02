@@ -10,7 +10,7 @@ specifically target:
   - Stat counter consistency (UI badges match DB reality)
   - Concurrent operations (two pulls at once, etc.)
 
-Run with: cd /Users/amre/.minimax/agents/mavis/workspace/nook && ~/.nook-venv/bin/python3 tests/test_quality.py
+Run with: cd <the OurNook checkout> && ~/.nook-venv/bin/python3 tests/test_quality.py
 """
 import io
 import json
