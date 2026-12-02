@@ -200,8 +200,8 @@ if IS_MACOS:
         info_plist={
             "CFBundleName": "OurNook",
             "CFBundleDisplayName": "OurNook",
-            "CFBundleShortVersionString": "0.6.1",
-            "CFBundleVersion": "0.6.1",
+            "CFBundleShortVersionString": "0.6.2",
+            "CFBundleVersion": "0.6.2",
             "NSHumanReadableCopyright": "Copyright © 2026 The Sol AI",
             "LSMinimumSystemVersion": "13.0",
             "NSHighResolutionCapable": True,

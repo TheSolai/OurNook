@@ -48,7 +48,7 @@ export function SettingsPanel() {
         <div className="settings-row">
           <div>
             <div className="settings-row-label">Backup &amp; restore</div>
-            <div className="settings-row-hint">Export companions as ZIP. All soul, messages, memories, diary, art included.</div>
+            <div className="settings-row-hint">Export companions as ZIP. Soul, messages, memories, diary, journal, moments, art and his state — the whole person.</div>
           </div>
           <button onClick={openBackup}>⇪ Open backup</button>
         </div>

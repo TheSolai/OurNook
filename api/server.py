@@ -112,7 +112,7 @@ try:
 except Exception as e:
     print(f"[startup] legacy personality migration failed: {e}", file=sys.stderr)
 
-app = FastAPI(title="OurNook API", version="0.6.1")
+app = FastAPI(title="OurNook API", version="0.6.2")
 
 # CORS — allow pywebview's local file:// origin
 app.add_middleware(
@@ -207,6 +207,59 @@ def list_backups():
     files.sort(key=lambda f: f["modified"], reverse=True)
     return files
 
+def _companion_backup_parts(companion_id: str) -> tuple:
+    """Everything of a companion that a backup has to carry.
+
+    The conversation, the memories, the diary, the session summaries, his
+    journal, his moments and his state — plus the art, which OurNook keeps.
+    A restore that brings back only the profile brings back a business card,
+    not the person.
+
+    The art is image files on disk as well as rows in the database, and the
+    rows point at files that will not exist on another machine. So the files
+    travel with the backup and the rows are rewritten to say where their
+    copy will land.
+
+    Returns the JSON members and a list of (member name, file on disk)
+    pairs for anything that is a file rather than a row.
+    """
+    conn = db.get_db()
+
+    def rows(table: str) -> list:
+        return [dict(r) for r in conn.execute(
+            f"SELECT * FROM {table} WHERE companion_id=?", (companion_id,)
+        ).fetchall()]
+
+    try:
+        state_row = conn.execute(
+            "SELECT * FROM companion_state WHERE companion_id = ?", (companion_id,)
+        ).fetchone()
+        art = rows("art_entries")
+        parts = {
+            "messages.json": rows("messages"),
+            "memories.json": rows("semantic_memories"),
+            "diary.json": rows("diary_entries"),
+            "summaries.json": rows("session_summaries"),
+            "journal.json": rows("companion_journal"),
+            "moments.json": rows("companion_moments"),
+            "state.json": dict(state_row) if state_row else {},
+        }
+    finally:
+        conn.close()
+
+    files: list[tuple[str, str]] = []
+    for row in art:
+        path = row.get("file_path") or ""
+        if path and os.path.exists(path):
+            member = f"art/{os.path.basename(path)}"
+            row["zip_name"] = member
+            files.append((member, path))
+        else:
+            row["zip_name"] = ""
+    parts["art.json"] = art
+    return parts, files
+
+
 @app.post("/api/backups/companion/{companion_id}")
 def backup_companion(companion_id: str):
     """Backup a single companion."""
@@ -223,34 +276,13 @@ def backup_companion(companion_id: str):
         with zipfile.ZipFile(tmp_fname, "w", zipfile.ZIP_DEFLATED) as zf:
             # DB export
             import json
-            conn = db.get_db()
-            rows = conn.execute(
-                "SELECT * FROM messages WHERE companion_id=?", (companion_id,)
-            ).fetchall()
-            msgs = [dict(r) for r in rows]
-            rows2 = conn.execute(
-                "SELECT * FROM semantic_memories WHERE companion_id=?", (companion_id,)
-            ).fetchall()
-            mems = [dict(r) for r in rows2]
-            rows3 = conn.execute(
-                "SELECT * FROM diary_entries WHERE companion_id=?", (companion_id,)
-            ).fetchall()
-            diary = [dict(r) for r in rows3]
-            rows4 = conn.execute(
-                "SELECT * FROM session_summaries WHERE companion_id=?", (companion_id,)
-            ).fetchall()
-            sums = [dict(r) for r in rows4]
-            rows5 = conn.execute(
-                "SELECT * FROM art_entries WHERE companion_id=?", (companion_id,)
-            ).fetchall()
-            art = [dict(r) for r in rows5]
-            conn.close()
             zf.writestr("companion.json", json.dumps(companion, default=str))
-            zf.writestr("messages.json", json.dumps(msgs, default=str))
-            zf.writestr("memories.json", json.dumps(mems, default=str))
-            zf.writestr("diary.json", json.dumps(diary, default=str))
-            zf.writestr("summaries.json", json.dumps(sums, default=str))
-            zf.writestr("art.json", json.dumps(art, default=str))
+            parts, files = _companion_backup_parts(companion_id)
+            for member, payload in parts.items():
+                zf.writestr(member, json.dumps(payload, default=str))
+            for member, path in files:
+                with open(path, "rb") as f:
+                    zf.writestr(member, f.read())
             # Soul file
             soul_path = companion.get("soul_path", "")
             if soul_path and os.path.exists(soul_path):
@@ -277,6 +309,7 @@ def backup_companion(companion_id: str):
 def backup_all():
     """Backup all companions."""
     import zipfile, datetime, json
+    companions = db.list_companions()
     ts = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
     fname = BACKUP_DIR / f"ournook-backup-all-{ts}.zip"
     # Atomic write (same pattern as single-companion backup above)
@@ -284,24 +317,18 @@ def backup_all():
     try:
         with zipfile.ZipFile(tmp_fname, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("manifest.json", json.dumps({
-                "version": "0.6.1", "type": "full", "companion_count": len(companions),
+                "version": "0.6.2", "type": "full", "companion_count": len(companions),
                 "timestamp": ts,
             }, default=str))
             for c in companions:
                 cid = c["id"]
-                conn = db.get_db()
-                rows = conn.execute("SELECT * FROM messages WHERE companion_id=?", (cid,)).fetchall()
-                mems = conn.execute("SELECT * FROM semantic_memories WHERE companion_id=?", (cid,)).fetchall()
-                diary = conn.execute("SELECT * FROM diary_entries WHERE companion_id=?", (cid,)).fetchall()
-                sums = conn.execute("SELECT * FROM session_summaries WHERE companion_id=?", (cid,)).fetchall()
-                art = conn.execute("SELECT * FROM art_entries WHERE companion_id=?", (cid,)).fetchall()
-                conn.close()
                 zf.writestr(f"{cid}/companion.json", json.dumps(c, default=str))
-                zf.writestr(f"{cid}/messages.json", json.dumps([dict(r) for r in rows], default=str))
-                zf.writestr(f"{cid}/memories.json", json.dumps([dict(r) for r in mems], default=str))
-                zf.writestr(f"{cid}/diary.json", json.dumps([dict(r) for r in diary], default=str))
-                zf.writestr(f"{cid}/summaries.json", json.dumps([dict(r) for r in sums], default=str))
-                zf.writestr(f"{cid}/art.json", json.dumps([dict(r) for r in art], default=str))
+                parts, files = _companion_backup_parts(cid)
+                for member, payload in parts.items():
+                    zf.writestr(f"{cid}/{member}", json.dumps(payload, default=str))
+                for member, path in files:
+                    with open(path, "rb") as f:
+                        zf.writestr(f"{cid}/{member}", f.read())
                 soul_path = c.get("soul_path", "")
                 if soul_path and os.path.exists(soul_path):
                     with open(soul_path) as f:
@@ -396,14 +423,33 @@ def _restore_companion_from_zip(comp_data: dict, names: list, zf, prefix: str = 
 
     conn = db.get_db()
 
+    # A restore must never take anything away from the companion who is
+    # already here. Reusing the row ids from the archive would collide with
+    # his rows and, because the inserts replace on conflict, quietly move
+    # his messages and memories onto the restored copy. So every restored
+    # row gets a fresh id, and the references between rows are remapped to
+    # match.
+    id_map: dict[str, str] = {}
+
+    def fresh(old_id, table: str) -> str:
+        new_id = str(uuid.uuid4())
+        if old_id:
+            id_map[str(old_id)] = new_id
+        return new_id
+
+    def remap(old_id):
+        if not old_id:
+            return None
+        return id_map.get(str(old_id), old_id)
+
     # The conversation, with its original timestamps.
     msgs_name = f"{prefix}messages.json"
     if msgs_name in names:
         for m in json.loads(zf.read(msgs_name)):
             conn.execute(
-                """INSERT OR REPLACE INTO messages (id, companion_id, role, content, starred, created_at)
+                """INSERT INTO messages (id, companion_id, role, content, starred, created_at)
                    VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
-                (m.get("id") or str(uuid.uuid4()), cid, m.get("role", "user"),
+                (fresh(m.get("id"), "messages"), cid, m.get("role", "user"),
                  m.get("content", ""), m.get("starred", 0), m.get("created_at")),
             )
 
@@ -412,9 +458,9 @@ def _restore_companion_from_zip(comp_data: dict, names: list, zf, prefix: str = 
     if mems_name in names:
         for m in json.loads(zf.read(mems_name)):
             conn.execute(
-                """INSERT OR REPLACE INTO semantic_memories (id, companion_id, fact_text, category, importance, created_at)
+                """INSERT INTO semantic_memories (id, companion_id, fact_text, category, importance, created_at)
                    VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
-                (m.get("id") or str(uuid.uuid4()), cid, m.get("fact_text", ""),
+                (fresh(m.get("id"), "semantic_memories"), cid, m.get("fact_text", ""),
                  m.get("category"), int(m.get("importance") or 5), m.get("created_at")),
             )
 
@@ -430,18 +476,71 @@ def _restore_companion_from_zip(comp_data: dict, names: list, zf, prefix: str = 
         for row in json.loads(zf.read(member)):
             if table == "companion_moments":
                 conn.execute(
-                    """INSERT OR REPLACE INTO companion_moments (id, companion_id, title, description, significance, created_at)
+                    """INSERT INTO companion_moments (id, companion_id, title, description, significance, created_at)
                        VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
-                    (row.get("id") or str(uuid.uuid4()), cid, row.get("title", ""),
+                    (fresh(row.get("id"), table), cid, row.get("title", ""),
                      row.get("description"), int(row.get("significance") or 5), row.get("created_at")),
                 )
             else:
                 conn.execute(
-                    f"""INSERT OR REPLACE INTO {table} (id, companion_id, {cols[0]}, {cols[1]}, created_at)
+                    f"""INSERT INTO {table} (id, companion_id, {cols[0]}, {cols[1]}, created_at)
                         VALUES (?, ?, ?, ?, COALESCE(?, datetime('now')))""",
-                    (row.get("id") or str(uuid.uuid4()), cid, row.get(cols[0], ""),
+                    (fresh(row.get("id"), table), cid, row.get(cols[0], ""),
                      row.get(cols[1]), row.get("created_at")),
                 )
+
+    # His journal — the private thoughts he has written for himself.
+    journal_name = f"{prefix}journal.json"
+    if journal_name in names:
+        for row in json.loads(zf.read(journal_name)):
+            conn.execute(
+                """INSERT INTO companion_journal (id, companion_id, content, mood, related_message_id, created_at)
+                   VALUES (?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                (fresh(row.get("id"), "companion_journal"), cid, row.get("content", ""),
+                 row.get("mood"), remap(row.get("related_message_id")), row.get("created_at")),
+            )
+
+    # His state — his mood, his streak, and when you last talked.
+    state_name = f"{prefix}state.json"
+    if state_name in names:
+        state = json.loads(zf.read(state_name))
+        if state:
+            conn.execute(
+                """INSERT OR REPLACE INTO companion_state (companion_id, current_mood, last_mood_at,
+                   last_seen_at, last_conversation_at, total_messages, total_conversations,
+                   streak_days, last_streak_date)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (cid, state.get("current_mood"), state.get("last_mood_at"),
+                 state.get("last_seen_at"), state.get("last_conversation_at"),
+                 int(state.get("total_messages") or 0),
+                 int(state.get("total_conversations") or 0),
+                 int(state.get("streak_days") or 0), state.get("last_streak_date")),
+            )
+
+    # His art. The images travelled in the backup; the rows are pointed at
+    # the copies that land in his new art folder.
+    art_name = f"{prefix}art.json"
+    if art_name in names:
+        art_dir = db.DATA_DIR / "art" / cid
+        for row in json.loads(zf.read(art_name)):
+            member = row.get("zip_name") or ""
+            file_path = row.get("file_path") or ""
+            if member and f"{prefix}{member}" in names:
+                art_dir.mkdir(parents=True, exist_ok=True)
+                target = art_dir / os.path.basename(member)
+                target.write_bytes(zf.read(f"{prefix}{member}"))
+                file_path = str(target)
+            if not file_path or not os.path.exists(file_path):
+                continue
+            conn.execute(
+                """INSERT INTO art_entries (id, companion_id, prompt, negative_prompt,
+                   model, seed, width, height, steps, file_path, created_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')))""",
+                (fresh(row.get("id"), "art_entries"), cid, row.get("prompt", ""),
+                 row.get("negative_prompt"), row.get("model"), row.get("seed"),
+                 row.get("width"), row.get("height"), row.get("steps"), file_path,
+                 row.get("created_at")),
+            )
 
     conn.commit()
     conn.close()
@@ -731,7 +830,7 @@ def heartbeat():
     return {
         "ok": True,
         "name": "OurNook",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "platform": platform.system(),
         "machine": platform.machine(),
         "python_version": platform.python_version(),
@@ -747,7 +846,7 @@ def app_info():
     import platform, datetime
     return {
         "name": "OurNook",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "platform": platform.system(),
         "data_dir": str(db.DATA_DIR),
         "started_at": datetime.datetime.now().isoformat(),

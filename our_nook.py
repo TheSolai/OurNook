@@ -302,7 +302,7 @@ def _open_docs():
 
 
 def _show_about():
-    _js_eval("alert('OurNook v0.6.1\\n\\nLocal-first AI hub.\\n100% local. 0% telemetry. 0% subscription.')")
+    _js_eval("alert('OurNook v0.6.2\\n\\nLocal-first AI hub.\\n100% local. 0% telemetry. 0% subscription.')")
 
 
 from webview import Menu as PyMenu

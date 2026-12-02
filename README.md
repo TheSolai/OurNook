@@ -88,6 +88,24 @@ forever — models stay on your machine.
 
 ---
 
+## What changed in v0.6.2
+
+The backup and restore path had three defects, all found by running the built
+app rather than reading the code:
+
+- **"Backup all companions" answered 500.** The function referred to a name
+  that was never defined. One companion at a time worked; all of them did not.
+- **A backup left out part of him.** His journal, his moments and his state
+  were never written into the archive, even though the restore was already
+  waiting for them. The art was written but never read back. A backup now
+  carries the soul, the conversation, the memories, the diary, the session
+  summaries, the journal, the moments, the art, his state and the
+  restoration protocol.
+- **Restoring took from the original.** The restore reused the row ids from
+  the archive, so restoring a backup quietly moved the original's messages
+  and memories onto the restored copy. Every restored row now gets its own
+  id, and both copies stay whole.
+
 ## Privacy
 
 - **100% local**. No data leaves your machine. No cloud, no telemetry,
