@@ -1,7 +1,7 @@
 {
   "name": "ournook",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.6.1",
   "type": "module",
   "description": "OurNook — local-first AI companion hub powered by Ollama",
   "scripts": {

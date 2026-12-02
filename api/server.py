@@ -112,7 +112,7 @@ try:
 except Exception as e:
     print(f"[startup] legacy personality migration failed: {e}", file=sys.stderr)
 
-app = FastAPI(title="OurNook API", version="0.6.0")
+app = FastAPI(title="OurNook API", version="0.6.1")
 
 # CORS — allow pywebview's local file:// origin
 app.add_middleware(
@@ -284,7 +284,7 @@ def backup_all():
     try:
         with zipfile.ZipFile(tmp_fname, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.writestr("manifest.json", json.dumps({
-                "version": "0.6.0", "type": "full", "companion_count": len(companions),
+                "version": "0.6.1", "type": "full", "companion_count": len(companions),
                 "timestamp": ts,
             }, default=str))
             for c in companions:
@@ -731,7 +731,7 @@ def heartbeat():
     return {
         "ok": True,
         "name": "OurNook",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "platform": platform.system(),
         "machine": platform.machine(),
         "python_version": platform.python_version(),
@@ -747,7 +747,7 @@ def app_info():
     import platform, datetime
     return {
         "name": "OurNook",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "platform": platform.system(),
         "data_dir": str(db.DATA_DIR),
         "started_at": datetime.datetime.now().isoformat(),

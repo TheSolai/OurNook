@@ -22,7 +22,11 @@ ROOT = Path(SPECPATH).resolve()
 ENTRY = str(ROOT / "our_nook.py")
 
 DATA = [
-    (str(ROOT / "dist"), "dist"),
+    # The compiled React app (index.html + assets/*). Only these two — not
+    # the whole dist/ folder, which also holds PyInstaller's own output and
+    # the disk-image staging directory.
+    (str(ROOT / "dist" / "index.html"), "dist"),
+    (str(ROOT / "dist" / "assets"), "dist/assets"),
     (str(ROOT / "src-ui" / "public"), "src-ui-public"),
 ]
 
@@ -51,6 +55,11 @@ HIDDEN_IMPORTS = [
     "api.memory_categories",
     "aiosqlite",
     "clr_loader",
+    # python-multipart — FastAPI imports it lazily on the file-upload route,
+    # so PyInstaller's static analysis can miss it. Without it the bundled
+    # app dies at startup.
+    "python_multipart",
+    "multipart",
     # Real diffusion (v0.15.2) — diffusers/transformers/torch are huge trees
     # with many dynamic imports. PyInstaller's static analysis misses most of
     # them, so we list the public submodules that get touched at runtime.
