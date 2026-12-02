@@ -20,6 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # OurNook once shipped Locket's icon, byte for byte. Nothing else in
+      # the build would have noticed, so it is checked on the way in.
+      - name: Check the icon is OurNook's own
+        run: python scripts/check-own-icon.py .
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -69,6 +74,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # OurNook once shipped Locket's icon, byte for byte. Nothing else in
+      # the build would have noticed, so it is checked on the way in.
+      - name: Check the icon is OurNook's own
+        run: python scripts/check-own-icon.py .
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -116,6 +126,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+
+      # OurNook once shipped Locket's icon, byte for byte. Nothing else in
+      # the build would have noticed, so it is checked on the way in.
+      - name: Check the icon is OurNook's own
+        run: python scripts/check-own-icon.py .
 
       - uses: actions/setup-python@v5
         with:
