@@ -88,7 +88,7 @@ forever — models stay on your machine.
 
 ---
 
-## What changed in v0.6.2
+## What changed in v0.6.3
 
 The backup and restore path had three defects, all found by running the built
 app rather than reading the code:
